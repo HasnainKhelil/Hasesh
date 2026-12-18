@@ -1,16 +1,74 @@
 import csv
+import hashlib
 import io
 import json
 import re
-import hashlib
-from decimal import Decimal as D
-from pathlib import Path
 from datetime import date, datetime
+from decimal import Decimal as D
 from difflib import SequenceMatcher
+from pathlib import Path
 from typing import Any, Protocol
+
 from .schema import Fact, Suggestion
 
-LINES = """revenue cogs gross opex ebit investing_income pre_financing interest ebt tax discontinued net assets liabilities equity cash ar inventory ap ppe debt retained opening_cash cfo cfi cff fx ending_cash noncash wc_change capex da dividends borrowing repayment goodwill lease sbc intangibles shares options strike price preferred minority pensions associates other_assets current_assets current_liabilities mpm mpm_adjustment segment one_off ebitda short_debt""".split()
+LINES = [
+    "revenue",
+    "cogs",
+    "gross",
+    "opex",
+    "ebit",
+    "investing_income",
+    "pre_financing",
+    "interest",
+    "ebt",
+    "tax",
+    "discontinued",
+    "net",
+    "assets",
+    "liabilities",
+    "equity",
+    "cash",
+    "ar",
+    "inventory",
+    "ap",
+    "ppe",
+    "debt",
+    "retained",
+    "opening_cash",
+    "cfo",
+    "cfi",
+    "cff",
+    "fx",
+    "ending_cash",
+    "noncash",
+    "wc_change",
+    "capex",
+    "da",
+    "dividends",
+    "borrowing",
+    "repayment",
+    "goodwill",
+    "lease",
+    "sbc",
+    "intangibles",
+    "shares",
+    "options",
+    "strike",
+    "price",
+    "preferred",
+    "minority",
+    "pensions",
+    "associates",
+    "other_assets",
+    "current_assets",
+    "current_liabilities",
+    "mpm",
+    "mpm_adjustment",
+    "segment",
+    "one_off",
+    "ebitda",
+    "short_debt",
+]
 GROUPS = {
     "Operating": "revenue cogs gross opex ebit",
     "Investing": "investing_income",
@@ -128,7 +186,7 @@ def table(rows: list[Any]) -> list[dict[str, Any]]:
             key, _ = match(d["label"])
             d["value"] = str(
                 (num(d.get("debit", 0)) - num(d.get("credit", 0)))
-                * (-1 if key in "liabilities equity revenue ap retained debt".split() else 1)
+                * (-1 if key in ["liabilities", "equity", "revenue", "ap", "retained", "debt"] else 1)
             )
             d["tb"] = "yes"
         if "value" in d:
@@ -188,15 +246,15 @@ class PDFIngestor:
                             ):
                                 for y, v in zip(years, vals[1:]):
                                     out.append(
-                                        dict(
-                                            label=vals[0],
-                                            year=y,
-                                            value=v,
-                                            row=str(i),
-                                            page=page.page_number,
-                                            idx=1,
-                                            box=[line[k] for k in ("x0", "top", "x1", "bottom")],
-                                        )
+                                        {
+                                            "label": vals[0],
+                                            "year": y,
+                                            "value": v,
+                                            "row": str(i),
+                                            "page": page.page_number,
+                                            "idx": 1,
+                                            "box": [line[k] for k in ("x0", "top", "x1", "bottom")],
+                                        }
                                     )
         return out
 
@@ -211,13 +269,13 @@ class XBRLIngestor:
                     continue
                 start, *end = dims["period"].split("/")
                 out.append(
-                    dict(
-                        label=dims["concept"],
-                        end=(end or [start])[0][:10],
-                        currency=dims["unit"].split(":")[-1],
-                        value=f["value"],
-                        row=k,
-                    )
+                    {
+                        "label": dims["concept"],
+                        "end": (end or [start])[0][:10],
+                        "currency": dims["unit"].split(":")[-1],
+                        "value": f["value"],
+                        "row": k,
+                    }
                 )
             return out
         from lxml import etree
@@ -252,16 +310,16 @@ class XBRLIngestor:
             if not v:
                 continue
             out.append(
-                dict(
-                    label=e.get("name") or etree.QName(e).localname,
-                    end=ctx.get("endDate") or ctx["instant"],
-                    start=ctx.get("startDate"),
-                    value=num(v)
+                {
+                    "label": e.get("name") or etree.QName(e).localname,
+                    "end": ctx.get("endDate") or ctx["instant"],
+                    "start": ctx.get("startDate"),
+                    "value": num(v)
                     * D(10) ** int(e.get("scale", "0"))
                     * (-1 if e.get("sign") == "-" else 1),
-                    currency=units[e.get("unitRef")],
-                    row=str(e.sourceline) + "/" + e.get("contextRef"),
-                )
+                    "currency": units[e.get("unitRef")],
+                    "row": str(e.sourceline) + "/" + e.get("contextRef"),
+                }
             )
         return out
 
@@ -295,30 +353,30 @@ def extract(
         end = date.fromisoformat(r.get("end") or str(r["year"]) + "-12-31")
         scale = r.get("scale", "units").lower()
         mag = 10 ** (3 * ["units", "thousands", "millions", "billions"].index(scale))
-        data: dict[str, Any] = dict(
-            entity_id=r.get("entity", entity),
-            line_item_id=key,
-            label=label,
-            period_end=end,
-            period_start=date.fromisoformat(r["start"])
+        data: dict[str, Any] = {
+            "entity_id": r.get("entity", entity),
+            "line_item_id": key,
+            "label": label,
+            "period_end": end,
+            "period_start": date.fromisoformat(r["start"])
             if r.get("start")
             else end.replace(month=1, day=1),
-            fiscal_label=r.get("fiscallabel", f"FY{end.year}"),
-            filing_date=date.fromisoformat(r.get("filed", end.isoformat())),
-            filing_type=r.get("type", "TB" if "tb" in r else "annual"),
-            standard=r.get("standard", standard).upper(),
-            version_tag=r.get("version", "as_reported"),
-            currency=r.get("currency", currency).upper(),
-            value=num(r["value"]) * mag,
-            scale=scale,
-            category=next((g for g, ls in GROUPS.items() if key in ls.split()), ""),
-            source_doc_hash=digest,
-            row_ref=r["row"],
-            page_num=r.get("page"),
-            table_index=r.get("idx"),
-            bbox=tuple(D(str(v)) for v in r["box"]) if r.get("box") else None,
-            confidence=confidence,
-        )
+            "fiscal_label": r.get("fiscallabel", f"FY{end.year}"),
+            "filing_date": date.fromisoformat(r.get("filed", end.isoformat())),
+            "filing_type": r.get("type", "TB" if "tb" in r else "annual"),
+            "standard": r.get("standard", standard).upper(),
+            "version_tag": r.get("version", "as_reported"),
+            "currency": r.get("currency", currency).upper(),
+            "value": num(r["value"]) * mag,
+            "scale": scale,
+            "category": next((g for g, ls in GROUPS.items() if key in ls.split()), ""),
+            "source_doc_hash": digest,
+            "row_ref": r["row"],
+            "page_num": r.get("page"),
+            "table_index": r.get("idx"),
+            "bbox": tuple(D(str(v)) for v in r["box"]) if r.get("box") else None,
+            "confidence": confidence,
+        }
         facts.append(Fact(**data))
     if not facts:
         raise ValueError("No readable financial rows. Supply a labelled table, OCR adapter or CSV.")

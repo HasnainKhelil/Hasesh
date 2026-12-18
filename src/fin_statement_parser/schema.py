@@ -1,8 +1,9 @@
 from datetime import date
-from decimal import Decimal as D, ROUND_HALF_UP
-from typing import Literal
+from decimal import ROUND_HALF_UP
+from decimal import Decimal as D
+from typing import Literal, Self
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from typing import Self
 
 Standard = Literal["US_GAAP", "IFRS_IAS1", "IFRS_18", "LOCAL_GAAP"]
 

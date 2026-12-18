@@ -1,8 +1,9 @@
 from collections import defaultdict
+from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal as D
-from collections.abc import Iterable
 from typing import Any
+
 from .schema import Fact
 
 
@@ -31,7 +32,7 @@ def latest(facts: Iterable[Fact], as_of: date = date.max) -> dict[tuple[str, dat
 
 
 def review(facts: Iterable[Fact], tol: D = D(".01")) -> list[dict[str, Any]]:
-    issues = []
+    issues: list[dict[str, Any]] = []
     history: dict[tuple[str, date], dict[str, D]] = {}
     checks = {
         "assets": "+liabilities +equity",
@@ -48,28 +49,37 @@ def review(facts: Iterable[Fact], tol: D = D(".01")) -> list[dict[str, Any]]:
     for (e, end, filed, version), rows in snapshots(facts).items():
         x = amounts(rows)
 
-        def flag(reason: str, keys: list[str], delta: D = D(0)) -> None:
+        def flag(
+            reason: str,
+            keys: list[str],
+            delta: D = D(0),
+            e: str = e,
+            end: date = end,
+            filed: date = filed,
+            version: str = version,
+            rows: list[Fact] = rows,
+        ) -> None:
             issues.append(
-                dict(
-                    entity=e,
-                    period=str(end),
-                    filed=str(filed),
-                    version=version,
-                    reason=reason,
-                    delta=str(delta),
-                    sources=[
-                        dict(
-                            row=f.row_ref,
-                            page=f.page_num,
-                            table=f.table_index,
-                            bbox=[str(n) for n in f.bbox or ()],
-                            hash=f.source_doc_hash,
-                            label=f.label,
-                        )
+                {
+                    "entity": e,
+                    "period": str(end),
+                    "filed": str(filed),
+                    "version": version,
+                    "reason": reason,
+                    "delta": str(delta),
+                    "sources": [
+                        {
+                            "row": f.row_ref,
+                            "page": f.page_num,
+                            "table": f.table_index,
+                            "bbox": [str(n) for n in f.bbox or ()],
+                            "hash": f.source_doc_hash,
+                            "label": f.label,
+                        }
                         for f in rows
                         if f.line_item_id in keys
                     ],
-                )
+                }
             )
 
         for k in x:
