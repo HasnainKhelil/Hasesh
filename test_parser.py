@@ -1,8 +1,9 @@
-from pathlib import Path
 from datetime import date
 from decimal import Decimal as D
+from pathlib import Path
+
 from fin_statement_parser.ingest import extract, match
-from fin_statement_parser.review import review, latest, ratios
+from fin_statement_parser.review import latest, ratios, review
 from fin_statement_parser.schema import Money
 
 

@@ -1,0 +1,10 @@
+scenario: Base
+mode: beginning_balance
+drivers:
+  price_growth: "0.02"
+  gross_margin: "0.40"
+  risk_free: "0.04"
+  terminal: "0.025"
+  multiple: "9"
+  entry: "8"
+weights: [7,7,8,8,8,9,8,8,9,9,9,10]

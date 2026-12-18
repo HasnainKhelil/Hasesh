@@ -1,0 +1,13 @@
+services:
+  api:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["runs:/home/analyst/runs"]
+  database:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a local password}
+    volumes: ["data:/var/lib/postgresql/data"]
+volumes:
+  runs:
+  data:

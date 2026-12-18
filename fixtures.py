@@ -1,7 +1,8 @@
 import csv
 from pathlib import Path
-from reportlab.platypus import SimpleDocTemplate, Table
+
 from reportlab.lib import colors
+from reportlab.platypus import SimpleDocTemplate, Table
 
 
 def make() -> None:
@@ -37,7 +38,20 @@ def make() -> None:
     def save(name: str) -> None:
         with Path(name).open("w", newline="", encoding="utf8") as f:
             w = csv.writer(f)
-            w.writerow("entity account amount start end filed standard version scale type".split())
+            w.writerow(
+                [
+                    "entity",
+                    "account",
+                    "amount",
+                    "start",
+                    "end",
+                    "filed",
+                    "standard",
+                    "version",
+                    "scale",
+                    "type",
+                ]
+            )
             w.writerows(rows)
 
     for y, vals in [
@@ -89,7 +103,24 @@ def make() -> None:
             y,
             dict(
                 zip(
-                    "revenue cogs gross opex ebit ebt tax net assets liabilities equity cash ppe ar inventory ap".split(),
+                    [
+                        "revenue",
+                        "cogs",
+                        "gross",
+                        "opex",
+                        "ebit",
+                        "ebt",
+                        "tax",
+                        "net",
+                        "assets",
+                        "liabilities",
+                        "equity",
+                        "cash",
+                        "ppe",
+                        "ar",
+                        "inventory",
+                        "ap",
+                    ],
                     vals,
                 )
             ),
@@ -98,49 +129,49 @@ def make() -> None:
         )
     save("issuer.csv")
     rows.clear()
-    x = dict(
-        Turnover=1000,
-        cogs=600,
-        gross=400,
-        opex=230,
-        ebit=170,
-        investing_income=10,
-        pre_financing=180,
-        interest=20,
-        ebt=160,
-        tax=40,
-        net=120,
-        assets=1000,
-        liabilities=500,
-        equity=500,
-        cash=150,
-        ar=120,
-        inventory=80,
-        ap=100,
-        ppe=600,
-        debt=300,
-        retained=350,
-        opening_cash=100,
-        cfo=140,
-        cfi=-60,
-        cff=-30,
-        fx=0,
-        ending_cash=150,
-        noncash=40,
-        wc_change=-20,
-        capex=60,
-        da=40,
-        dividends=30,
-        borrowing=0,
-        repayment=0,
-        shares=100,
-        price=14,
-        current_assets=350,
-        current_liabilities=200,
-        goodwill=50,
-        mpm=210,
-        mpm_adjustment=40,
-    )
+    x = {
+        "Turnover": 1000,
+        "cogs": 600,
+        "gross": 400,
+        "opex": 230,
+        "ebit": 170,
+        "investing_income": 10,
+        "pre_financing": 180,
+        "interest": 20,
+        "ebt": 160,
+        "tax": 40,
+        "net": 120,
+        "assets": 1000,
+        "liabilities": 500,
+        "equity": 500,
+        "cash": 150,
+        "ar": 120,
+        "inventory": 80,
+        "ap": 100,
+        "ppe": 600,
+        "debt": 300,
+        "retained": 350,
+        "opening_cash": 100,
+        "cfo": 140,
+        "cfi": -60,
+        "cff": -30,
+        "fx": 0,
+        "ending_cash": 150,
+        "noncash": 40,
+        "wc_change": -20,
+        "capex": 60,
+        "da": 40,
+        "dividends": 30,
+        "borrowing": 0,
+        "repayment": 0,
+        "shares": 100,
+        "price": 14,
+        "current_assets": 350,
+        "current_liabilities": 200,
+        "goodwill": 50,
+        "mpm": 210,
+        "mpm_adjustment": 40,
+    }
     add("Aster", 2026, x, "2027-03-01", "IFRS_IAS1")
     rest = dict(x, opex=220, ebit=180, investing_income=0, mpm_adjustment=30)
     add("Aster", 2026, rest, "2028-03-01", "IFRS_18", "ifrs18_represented")
