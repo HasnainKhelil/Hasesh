@@ -2,10 +2,11 @@
 
 import sys
 import tkinter as tk
+from collections.abc import Callable
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from tkinter import filedialog, messagebox, ttk
-from typing import Any
+from typing import Any, cast
 
 import yaml
 
@@ -202,7 +203,7 @@ class Studio:
             self.detail.insert(
                 "", "end", values=(r.entity_id, r.period_end, r.line_item_id, r.value, r.version_tag)
             )
-        self.tabs.select(0 if issues else 1)
+        cast(Callable[[int], object], self.tabs.select)(0 if issues else 1)
         self.status.config(text="Review exceptions" if issues else "Historical checks passed")
 
     def refresh(self) -> None:
@@ -220,7 +221,7 @@ class Studio:
             self.config.pop("variance", None)
             self.fields["scenario"].set(self.config.get("scenario", "Base"))
             self.refresh()
-            self.tabs.select(2)
+            cast(Callable[[int], object], self.tabs.select)(2)
 
     def edit(self, event: Any) -> None:
         from tkinter.simpledialog import askstring
@@ -249,7 +250,7 @@ class Studio:
                     for k in ("year", "revenue", "ebitda", "cash", "ev", "irr", "bs_check")
                 ],
             )
-        self.tabs.select(3)
+        cast(Callable[[int], object], self.tabs.select)(3)
         self.status.config(text="Built   /   7 years")
         self.plot()
 
@@ -319,7 +320,7 @@ def main() -> None:
         ui.demo()
         ui.fields["reviewer"].set("CI")
         ui.compute()
-        ui.tabs.select(4)
+        cast(Callable[[int], object], ui.tabs.select)(4)
         root.update()
         with TemporaryDirectory() as tmp:
             if ui.write(Path(tmp) / "model.xlsx") != "PASS":
