@@ -1,0 +1,81 @@
+name: Publish Hasesh
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install -e ".[dev,api,data,xbrl,pdf,postgres]"
+          pytest -q
+          ruff check
+          mypy --strict src
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libreoffice-calc
+          python recalculate.py
+          python -m build
+          twine check dist/*
+          pip install --force-reinstall --no-deps dist/*.whl
+          cd "$RUNNER_TEMP"
+          finparse select --ticker Aster --peers Birch,Cedar,Elm --out run.yaml
+          finparse extract "$GITHUB_WORKSPACE/peers.csv" --workspace run.yaml --out data.parquet
+          finparse model run --workspace run.yaml --reviewer CI --assumptions "$GITHUB_WORKSPACE/base.yaml" --out book.xlsx
+          finparse model qa --workbook book.xlsx
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python
+          path: dist/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: example
+          path: |
+            Hasesh.xlsx
+            Hasesh.pdf
+            Hasesh.json
+  desktop:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install ".[pdf,xbrl]" pyinstaller
+      - run: python launcher.py --smoke-test
+      - run: python -m PyInstaller --onedir --windowed --collect-data fin_statement_parser --add-data "peers.csv:." --name Hasesh launcher.py
+      - run: |
+          $app = Start-Process -FilePath .\dist\Hasesh\Hasesh.exe -ArgumentList '--smoke-test' -PassThru -Wait
+          if ($app.ExitCode -ne 0) { throw 'Desktop smoke test failed' }
+      - run: iscc setup.iss
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: release/*.exe
+  release:
+    needs: [verify,desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+      - run: gh release create v0.1.0 installer/*.exe example/* python/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Hasesh 0.1.0 • Offline financial review" --notes "Windows x64 installer, sample workbook, PDF, evidence and Python distributions. Unsigned research preview for review and testing. Validate inputs and assumptions independently."
+        env:
+          GH_TOKEN: ${{ github.token }}
+  publish:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: python
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
