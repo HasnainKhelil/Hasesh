@@ -31,3 +31,5 @@ ignore_missing_imports=true
 line-length=105
 [tool.setuptools.packages.find]
 where=["src"]
+[tool.setuptools.package-data]
+fin_statement_parser=["peers.csv"]
