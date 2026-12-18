@@ -1,5 +1,5 @@
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import date
 from decimal import Decimal as D
 from typing import Any
@@ -143,7 +143,7 @@ def ratios(x: dict[str, D], prev: dict[str, D] | None = None) -> dict[str, D | N
     def fcf() -> D:
         return x["cfo"] - x["capex"]
 
-    fs = {
+    fs: dict[str, Callable[[], D]] = {
         "ROCE": lambda: x["ebit"] / (avg("assets") - avg("current_liabilities")),
         "ROIC": lambda: nopat() / capital(),
         "ROIC ex goodwill": lambda: nopat() / (capital() - avg("goodwill")),

@@ -162,7 +162,7 @@ def table(rows: list[Any]) -> list[dict[str, Any]]:
         "versiontag": "version",
         "filingtype": "type",
     }
-    keys = []
+    keys: list[str] = []
     out = []
     for i, row in enumerate(rows, 1):
         if not keys:
@@ -343,9 +343,11 @@ def extract(
     adapter: Any = None,
 ) -> list[Fact]:
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    parser = adapter or {".csv": CSVIngestor(), ".xlsx": ExcelIngestor(), ".pdf": PDFIngestor()}.get(
-        path.suffix.lower(), XBRLIngestor()
-    )
+    parser: Any = adapter or {
+        ".csv": CSVIngestor(),
+        ".xlsx": ExcelIngestor(),
+        ".pdf": PDFIngestor(),
+    }.get(path.suffix.lower(), XBRLIngestor())
     facts = []
     for r in parser.rows(path):
         label = r["label"]

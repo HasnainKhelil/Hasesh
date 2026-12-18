@@ -10,8 +10,9 @@ from openpyxl.utils import get_column_letter as col
 from reportlab.pdfgen.canvas import Canvas
 
 from .models import GRAPH, opening
+from .review import review
 from .schema import WorkflowRun
-from .workflow import digest, review
+from .workflow import digest
 
 A = "Assumptions & Checks"
 H = "Opening"
